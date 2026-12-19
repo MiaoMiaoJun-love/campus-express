@@ -266,10 +266,13 @@ public class ExpressService {
         return parcels.findByReceiver(receiverNo);
     }
 
-    /** 抢单大厅：排除自己发布的委托。 */
+    /**
+     * 抢单大厅：返回所有待接单的委托，包括当前账号自己发布的。
+     * 自己发布的委托可以在这里看到进度，但接单时 {@link #acceptTask} 会拦截本人接单。
+     */
     public List<PickupTask> hallTasks(String myNo) {
         return tasks.findWaiting().stream()
-                .filter(t -> !t.getPublisherNo().equals(myNo))
+                .sorted((a, b) -> Double.compare(b.getReward(), a.getReward()))
                 .toList();
     }
 

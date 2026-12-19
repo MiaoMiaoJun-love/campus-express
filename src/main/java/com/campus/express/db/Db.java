@@ -31,12 +31,22 @@ public final class Db {
             return;
         }
         Properties p = new Properties();
-        try (InputStream in = Db.class.getResourceAsStream("/db.properties")) {
-            if (in != null) {
+        // 便携版优先读程序目录下的 db.properties，方便用户直接改；找不到再用打jar里的
+        java.nio.file.Path external = java.nio.file.Path.of("db.properties");
+        if (java.nio.file.Files.isRegularFile(external)) {
+            try (InputStream in = java.nio.file.Files.newInputStream(external)) {
                 p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("读取 db.properties 失败：" + e.getMessage(), e);
             }
-        } catch (IOException e) {
-            throw new IllegalStateException("读取 db.properties 失败：" + e.getMessage(), e);
+        } else {
+            try (InputStream in = Db.class.getResourceAsStream("/db.properties")) {
+                if (in != null) {
+                    p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("读取 db.properties 失败：" + e.getMessage(), e);
+            }
         }
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
@@ -132,7 +142,8 @@ public final class Db {
     public static boolean savePassword(String newPassword) {
         load();
         boolean saved = false;
-        for (String candidate : new String[]{"src/main/resources/db.properties",
+        // 便携版把 db.properties 放在程序目录，源码版放在 src/main/resources，两处都试
+        for (String candidate : new String[]{"db.properties", "src/main/resources/db.properties",
                 "campus-express/src/main/resources/db.properties"}) {
             java.nio.file.Path path = java.nio.file.Path.of(candidate);
             if (java.nio.file.Files.isRegularFile(path)) {

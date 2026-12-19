@@ -121,6 +121,15 @@ public class MyParcelsPanel extends BasePanel {
             warn("包裹当前状态为「" + parcel.getStatus().label() + "」，不能发布代取");
             return;
         }
+        var active = service.tasks().findActiveByParcel(parcel.getId());
+        if (active.isPresent()) {
+            warn("包裹 " + parcel.getTrackingNo() + " 已经发布过代取委托：\n"
+                    + active.get().getId() + "（" + active.get().getStatus().label() + "，酬金 "
+                    + UiTheme.money(active.get().getReward()) + "）\n\n"
+                    + "可以到「我的委托 → 我发布的委托」查看进度；\n"
+                    + "如果想重新发布，先在那里取消原来的委托。");
+            return;
+        }
         PublishTaskDialog.open(this, service, user, parcel);
         refresh();
     }

@@ -65,8 +65,26 @@ public class PublishTaskDialog extends JDialog {
     public static boolean open(Component parent, ExpressService service, User user, Parcel preselect) {
         PublishTaskDialog dialog = new PublishTaskDialog(parent, service, user, preselect);
         if (dialog.candidates.isEmpty()) {
-            JOptionPane.showMessageDialog(parent, "当前没有可发布代取的包裹。\n需要包裹处于「站内待取 / 超时滞留」且没有进行中的委托。",
-                    "提示", JOptionPane.WARNING_MESSAGE);
+            StringBuilder sb = new StringBuilder("当前没有可发布代取的包裹。\n\n");
+            java.util.List<Parcel> mine = service.myParcels(user.getUserNo());
+            if (mine.isEmpty()) {
+                sb.append("你名下还没有包裹，等驿站入库后才能发布。\n");
+            } else {
+                for (Parcel p : mine) {
+                    if (!p.getStatus().isWaiting()) {
+                        continue;
+                    }
+                    var active = service.tasks().findActiveByParcel(p.getId());
+                    if (active.isPresent()) {
+                        sb.append("· ").append(p.getTrackingNo()).append("：已发布过委托 ")
+                                .append(active.get().getId()).append("（")
+                                .append(active.get().getStatus().label()).append("）\n");
+                    }
+                }
+            }
+            sb.append("\n规则：包裹要处于「站内待取 / 超时滞留」，且没有进行中的代取委托。\n")
+                    .append("已有委托可以先到「我的委托」里取消，再重新发布。");
+            JOptionPane.showMessageDialog(parent, sb.toString(), "提示", JOptionPane.WARNING_MESSAGE);
             return false;
         }
         dialog.setVisible(true);

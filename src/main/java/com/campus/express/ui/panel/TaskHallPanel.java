@@ -16,7 +16,7 @@ import java.awt.BorderLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 学生：代取大厅。看到别人发布的委托，点接单就赚酬金。 */
+/** 学生：代取大厅。展示所有待接单委托（包括自己发布的），别人的单可以接单赚酬金，自己的单只能查看、不能接。 */
 public class TaskHallPanel extends BasePanel {
     private final DefaultTableModel model = model("委托编号", "运单号", "发布人", "计费方式", "酬金", "发布时间", "备注");
     private final JTable table = UiTheme.table(model);
@@ -53,8 +53,12 @@ public class TaskHallPanel extends BasePanel {
             data = service.hallTasks(user.getUserNo());
             model.setRowCount(0);
             for (PickupTask t : data) {
+                String publisher = t.getPublisherName();
+                if (t.getPublisherNo().equals(user.getUserNo())) {
+                    publisher = publisher + "（我发布的）";
+                }
                 model.addRow(new Object[]{
-                        t.getId(), t.getTrackingNo(), t.getPublisherName(), t.getFeeType(),
+                        t.getId(), t.getTrackingNo(), publisher, t.getFeeType(),
                         UiTheme.money(t.getReward()), Dates.shortOf(t.getCreateTime()), t.getNote()
                 });
             }
@@ -72,6 +76,10 @@ public class TaskHallPanel extends BasePanel {
             return;
         }
         PickupTask task = data.get(row);
+        if (task.getPublisherNo().equals(user.getUserNo())) {
+            warn("不能接自己发布的委托。\n这条委托是你自己发布的，可以到「我的委托」里查看或取消。");
+            return;
+        }
         if (!confirm("确认接下委托 " + task.getId() + "？\n运单号：" + task.getTrackingNo()
                 + "\n酬金：" + UiTheme.money(task.getReward()) + "\n接单后请在 24 小时内送达。")) {
             return;
